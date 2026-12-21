@@ -41,6 +41,25 @@
 سجّل("same pattern on distinct methods is allowed"، بناء_المسارات["ok"] و بناء_المسارات["conflict"] == لاشيء و طول(بناء_المسارات["routes"]) == 3)
 اجعل المسارات = بناء_المسارات["routes"]
 
+اجعل بناء_أسماء_مكررة_لطريقتين = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/health", "name": "health"},
+    {"method": "POST", "pattern": "/health", "name": "health"}
+])
+اجعل اختبار_اسم_مكرر_لطريقتين = بناء_أسماء_مكررة_لطريقتين["ok"] == باطل
+إن اختبار_اسم_مكرر_لطريقتين
+    اجعل تقرير_اسم_مكرر_لطريقتين = بناء_أسماء_مكررة_لطريقتين["conflict"]
+    اجعل اختبار_اسم_مكرر_لطريقتين = تقرير_اسم_مكرر_لطريقتين["kind"] == "duplicate_name" و تقرير_اسم_مكرر_لطريقتين["route_name"] == "health" و تقرير_اسم_مكرر_لطريقتين["first_index"] == 0 و تقرير_اسم_مكرر_لطريقتين["second_index"] == 1 و طول(بناء_أسماء_مكررة_لطريقتين["routes"]) == 0
+نهاية
+سجّل("duplicate names are rejected even across distinct methods"، اختبار_اسم_مكرر_لطريقتين)
+
+اجعل مسارات_اسم_ملتبس = [
+    {"method": "GET", "pattern": "/users/:id", "name": "resource"},
+    {"method": "GET", "pattern": "/posts/:id", "name": "resource"}
+]
+اجعل بناء_اسم_ملتبس = ابن_جدول_المسارات(مسارات_اسم_ملتبس)
+سجّل("duplicate names across different patterns are rejected"، بناء_اسم_ملتبس["ok"] == باطل و بناء_اسم_ملتبس["conflict"]["route_name"] == "resource")
+سجّل("reverse routing refuses an ambiguous duplicate name"، ولّد_مسار_عكسي(مسارات_اسم_ملتبس، "resource"، {"id": "7"}) == لاشيء)
+
 اجعل مسارات_عكسية = [
     {"method": "GET", "pattern": "/users/:id", "name": "show"},
     {"method": "GET", "pattern": "/search/:query", "name": "search"},
@@ -176,6 +195,18 @@
 اجعل المسارات_المسطحة = بناء_المجموعات["routes"]
 سجّل("nested groups flatten to a conflict-free table"، بناء_المجموعات["ok"] و طول(المسارات_المسطحة) == 4)
 سجّل("reverse routing includes flattened group prefixes"، ولّد_مسار_عكسي(المسارات_المسطحة، "api_user"، {"id": "42"}) == "/api/v1/users/42")
+
+اجعل مجموعات_أسماء_مكررة = [
+    {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "resource"}], "groups": []},
+    {"prefix": "/admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/roles/:id", "name": "resource"}], "groups": []}
+]
+اجعل بناء_أسماء_مجموعات_مكررة = ابن_جدول_مجموعات_المسارات(مجموعات_أسماء_مكررة)
+اجعل اختبار_أسماء_مجموعات_مكررة = بناء_أسماء_مجموعات_مكررة["ok"] == باطل
+إن اختبار_أسماء_مجموعات_مكررة
+    اجعل تقرير_أسماء_مجموعات_مكررة = بناء_أسماء_مجموعات_مكررة["conflict"]
+    اجعل اختبار_أسماء_مجموعات_مكررة = تقرير_أسماء_مجموعات_مكررة["kind"] == "duplicate_name" و تقرير_أسماء_مجموعات_مكررة["route_name"] == "resource" و تقرير_أسماء_مجموعات_مكررة["first_pattern"] == "/api/users/:id" و تقرير_أسماء_مجموعات_مكررة["second_pattern"] == "/admin/roles/:id" و طول(بناء_أسماء_مجموعات_مكررة["routes"]) == 0
+نهاية
+سجّل("duplicate route names are detected after flattening group prefixes"، اختبار_أسماء_مجموعات_مكررة)
 
 اجعل مجموعات_متعارضة = [
     {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "api_user"}], "groups": []},
