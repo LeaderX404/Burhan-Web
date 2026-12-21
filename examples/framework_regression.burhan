@@ -141,3 +141,21 @@
 اجعل طريقة_غير_مطابقة = ابحث_عن_مسار(المسارات_المسطحة، "PATCH"، "/api/v1/users/9")
 اجعل طرق_المسار_المطابق = طرق_المسار(المسارات_المسطحة، "/api/v1/users/9")
 سجّل("group path with unsupported method"، طريقة_غير_مطابقة == لاشيء و طول(طرق_المسار_المطابق) == 1 و يحتوي(طرق_المسار_المطابق، "GET"))
+
+اجعل هدف_بحث = "/search?q=Burhan+Web&page=2&token=a=b&raw=a%26b"
+اجعل استعلام_بحث = حلل_معلمات_الاستعلام(هدف_بحث)
+سجّل("query path extracted from target"، مسار_من_الهدف(هدف_بحث) == "/search")
+سجّل("query values, plus spaces, and embedded equals"، استعلام_بحث["q"] == "Burhan Web" و استعلام_بحث["page"] == "2" و استعلام_بحث["token"] == "a=b")
+سجّل("query percent escapes preserved"، استعلام_بحث["raw"] == "a%26b")
+
+اجعل استعلام_العلامة = حلل_معلمات_الاستعلام("?flag&empty=&=ignored")
+سجّل("optional question mark, bare value, and empty key"، استعلام_العلامة["flag"] == "" و استعلام_العلامة["empty"] == "" و يحتوي(استعلام_العلامة، "") == باطل)
+
+اجعل استعلام_خام = حلل_معلمات_الاستعلام("sort=asc&page=3")
+سجّل("raw query input"، استعلام_خام["sort"] == "asc" و استعلام_خام["page"] == "3")
+
+اجعل استعلام_مكرر = حلل_معلمات_الاستعلام("/search?tag=first&tag=second")
+سجّل("first duplicate query value wins"، استعلام_مكرر["tag"] == "first")
+
+اجعل استعلام_فارغ = حلل_معلمات_الاستعلام("/search")
+سجّل("target without query returns empty dictionary"، طول(مفاتيح(استعلام_فارغ)) == 0 و مسار_من_الهدف("/search") == "/search")
