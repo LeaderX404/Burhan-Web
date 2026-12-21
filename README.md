@@ -6,7 +6,7 @@
 
 تتطلب أمثلة HTTP بذرة Burhan الرسمية الحديثة على Linux x86-64 عند commit `179f339b885835bfe087f2529ab6566b6f9c1649` أو إصدارًا أحدث يوفّر ABI الشبكة 80–90 وواجهتي Unicode `محرف_رمز` و`رمز_محرف`. النسخة المضمنة في `examples/lib/http.burhan` مقتبسة من `packages/http/http.burhan` في ذلك commit، ومثبت إسناد المصدر في بداية الملف. واجهات TCP أصلية في الـruntime وتُستدعى من Burhan؛ ليست واجهات مشغّل `burhan_logic_engine` القديم.
 
-شغّل `examples/http_server.burhan` ببذرة Burhan الحديثة مع وسيطين: منفذ loopback وعدد الطلبات (من 1 إلى 64). يعرّف المثال `GET /api/v1/health` و`POST /api/v1/echo/:id`، وتنتج route group ذات namespace الاسمين `api.v1.health` و`api.v1.echo`. يمكن استخدام `examples/http_client_regression.burhan` كعميل على المنفذ نفسه.
+شغّل `examples/http_server.burhan` ببذرة Burhan الحديثة مع وسيطين: منفذ loopback وإجمالي الطلبات التي يعالجها الخادم (من 1 إلى 64). يسمح الخادم بحد أقصى 8 طلبات على كل اتصال TCP؛ ويغلق الاتصال قبل تجاوز الحد أو عند طلب العميل `Connection: close`. يعرّف المثال `GET /api/v1/health` و`POST /api/v1/echo/:id`، وتنتج route group ذات namespace الاسمين `api.v1.health` و`api.v1.echo`. يمكن استخدام `examples/http_client_regression.burhan` كعميل على المنفذ نفسه.
 
 ## ميزات الإطار
 
@@ -20,15 +20,15 @@
 
 ## HTTP وTCP الأصليان
 
-يستخدم `examples/http_server.burhan` واجهات `شبكة_استمع` و`شبكة_اقبل` و`استقبل_HTTP` و`أجب_HTTP`. يمرر الطلب المحلل — الطريقة وrequest-target والترويسات والمتن النصي — إلى `examples/lib/http_app.burhan`، الذي يستخرج المسار وquery ويطبق route groups والإطار. يوفر `examples/lib/http.burhan` كذلك عميل `اطلب_HTTP`.
+يستخدم `examples/http_server.burhan` واجهات `شبكة_استمع` و`شبكة_اقبل` و`استقبل_HTTP` و`أجب_HTTP_بالاتصال`. يمرر الطلب المحلل — الطريقة وrequest-target والترويسات والمتن النصي — إلى `examples/lib/http_app.burhan`، الذي يستخرج المسار وquery ويطبق route groups والإطار. يوفر `examples/lib/http.burhan` عميل `اطلب_HTTP` لطلب مستقل، و`اطلب_HTTP_على_اتصال` لإرسال طلب/قراءة رد على socket قائم وإبقائه للردود المستمرة؛ يغلقه عند `Connection: close` أو فشل التبادل.
 
-يختبر `examples/http_loopback_test.burhan` تبادل TCP/HTTP حيًا عبر loopback، ويثبت وصول الطريقة والمسار وquery والرؤوس والمتن العربي، وفك Unicode في المسار والاستعلام، ثم إرسال رد HTTP وقراءته. يختبر `examples/http_client_regression.burhan` العميل والخادم كعمليتين منفصلتين. اختبارات `examples/framework_regression.burhan` تختبر routing وnamespaces وmiddleware وreverse routing وquery/Unicode والحالات المشوهة.
+يختبر `examples/http_loopback_test.burhan` تبادل TCP/HTTP حيًا عبر loopback، ويثبت وصول الطريقة والمسار وquery والرؤوس والمتن العربي، وفك Unicode في المسار والاستعلام، ثم إرسال رد HTTP وقراءته. يرسل `examples/http_keepalive_loopback_test.burhan` عدة طلبات على اتصال TCP واحد، ويتحقق من كل رد، ومن `Connection: close` عند حد الاتصال/الخادم أو طلب الإغلاق، ومن عدم وصول رد إضافي بعد الإغلاق. جرى تشغيله مقابل خادم Burhan فعلي كعملية منفصلة. يختبر `examples/http_client_regression.burhan` العميل والخادم كعمليتين منفصلتين لطلب واحد. اختبارات `examples/framework_regression.burhan` تختبر routing وnamespaces وmiddleware وreverse routing وquery/Unicode والحالات المشوهة.
 
-تحقّق بناء وتشغيل هذه الاختبارات على Linux x86-64 باستخدام بذرة Burhan الحديثة المذكورة أعلاه. يشغّل اختبار loopback منفذه من وسيط الأمر؛ شغّل خادم المثال أولًا ثم عميل regression على المنفذ نفسه عند اختبار العميل بين عمليتين. أدوات الاختبار هنا هي Burhan نفسه؛ لا يحتاج المشروع إلى كتابة harness بلغة أخرى.
+تحقّق بناء وتشغيل الاختبارات على Linux x86-64 باستخدام بذرة Burhan الحديثة المذكورة أعلاه. يقبل اختبار keep-alive الوسائط `PORT REQUEST_COUNT limit|close`؛ شغّل خادم المثال أولًا على المنفذ نفسه. أدوات الاختبار هنا هي Burhan نفسه؛ لا يحتاج المشروع إلى كتابة harness بلغة أخرى.
 
 ## الحدود الحالية
 
-هذه واجهات HTTP/1.1 نصية أولية وليست خادم إنتاج. اتصال واحد وطلب واحد لكل اتصال ثم إغلاق؛ لا يوجد keep-alive أو chunked أو TLS أو مصادقة للنظير. يستمع الخادم على IPv4 loopback فقط. عميل `اطلب_HTTP` محلي إلى loopback؛ لا DNS، مع وجود واجهة TCP منفصلة للاتصال بعنوان IPv4 رقمي صريح عند الحاجة.
+هذه واجهات HTTP/1.1 نصية أولية وليست خادم إنتاج. يدعم الخادم keep-alive لطلبات متتابعة على socket نفسه، بحد أقصى 8 طلبات لكل اتصال وإجمالي مضبوط من 1 إلى 64 طلبًا لكل تشغيل؛ يرسل `Connection: close` في الرد الأخير أو إذا طلب العميل الإغلاق. يبقي `اطلب_HTTP_على_اتصال` المقبس مفتوحًا بعد رد keep-alive، ويغلقه عند رد close أو تعذّر التبادل؛ يغلقه المستدعي بعد انتهاء الاستخدام المعتاد. لا يوجد chunked أو TLS أو مصادقة للنظير. يستمع الخادم على IPv4 loopback فقط. عميل `اطلب_HTTP` محلي إلى loopback؛ لا DNS، مع وجود واجهة TCP منفصلة للاتصال بعنوان IPv4 رقمي صريح عند الحاجة.
 
 يتطلب تحليل HTTP ترويسة `Host` و`Content-Length` صالحًا، ويحد المتن النصي UTF-8 إلى 65,536 بايت، وعدد الترويسات إلى 32 وإجماليها إلى 16 KiB. تُرفض الترويسات المكررة و`Transfer-Encoding` و`Expect`. يقبل محلل الطلبات طرقًا محددة وrequest-target محليًا بطول لا يتجاوز 2,048 بايت؛ وتقبل استجابة HTTP أنواع `text/plain` و`application/json` وحالات محددة. عمليات socket لها حدود ومهل زمنية قصيرة بحسب واجهة النواة.
 
