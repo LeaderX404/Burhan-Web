@@ -15,6 +15,20 @@
 نهاية
 سجّل("dynamic segment and trailing slash"، اختبار_المعامل)
 
+اجعل معلمات_عربية = طابق_المسار("/users/:id"، "/users/%D8%A3")
+اجعل اختبار_مسار_عربي = باطل
+إن معلمات_عربية != لاشيء
+    اجعل اختبار_مسار_عربي = معلمات_عربية["id"] == "أ"
+نهاية
+سجّل("encoded UTF-8 path parameters decode to Unicode"، اختبار_مسار_عربي)
+
+اجعل معلمات_شرطة_مشفرة = طابق_المسار("/files/:name"، "/files/a%2Fb")
+اجعل اختبار_شرطة_مشفرة = باطل
+إن معلمات_شرطة_مشفرة != لاشيء
+    اجعل اختبار_شرطة_مشفرة = معلمات_شرطة_مشفرة["name"] == "a%2Fb"
+نهاية
+سجّل("encoded slash remains inside its path segment"، اختبار_شرطة_مشفرة)
+
 اجعل معلمات_الملف = طابق_المسار("/files/*path"، "/files/css/site.css")
 اجعل اختبار_الـwildcard = باطل
 إن معلمات_الملف != لاشيء
@@ -68,7 +82,7 @@
 ]
 سجّل("reverse routing substitutes a named dynamic route"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "42"}) == "/users/42")
 سجّل("reverse routing escapes reserved path characters"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "a b&c+"}) == "/search/a%20b%26c%2B")
-سجّل("reverse routing preserves Unicode path values"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "أحمد"}) == "/search/أحمد")
+سجّل("reverse routing UTF-8 percent-encodes Unicode values"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "أحمد"}) == "/search/%D8%A3%D8%AD%D9%85%D8%AF")
 سجّل("reverse routing rejects slash in a single-segment parameter"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "a/b"}) == لاشيء)
 سجّل("reverse routing rejects empty single-segment parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": ""}) == لاشيء)
 سجّل("reverse routing rejects missing parameters and unknown names"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {}) == لاشيء و ولّد_مسار_عكسي(مسارات_عكسية، "missing"، {}) == لاشيء)
@@ -300,7 +314,10 @@
 سجّل("malformed and non-hex escapes remain literal"، استعلام_مشوه["bad"] == "%" و استعلام_مشوه["short"] == "%2" و استعلام_مشوه["tail"] == "x%" و استعلام_مشوه["hex"] == "%GG" و استعلام_مشوه["high"] == "%G2" و استعلام_مشوه["low"] == "%2G" و استعلام_مشوه["badend"] == "%A")
 
 اجعل استعلام_غير_ASCII = حلل_معلمات_الاستعلام("arabic=%D8%A3&control=%0A&delete=%7F")
-سجّل("non-printable and non-ASCII byte escapes remain encoded"، استعلام_غير_ASCII["arabic"] == "%D8%A3" و استعلام_غير_ASCII["control"] == "%0A" و استعلام_غير_ASCII["delete"] == "%7F")
+سجّل("valid UTF-8 decodes while forbidden controls remain encoded"، استعلام_غير_ASCII["arabic"] == "أ" و استعلام_غير_ASCII["control"] == "%0A" و استعلام_غير_ASCII["delete"] == "%7F")
+
+اجعل استعلام_UTF8_مشوه = حلل_معلمات_الاستعلام("overlong=%C0%AF&surrogate=%ED%A0%80&range=%F4%90%80%80&continuation=%80")
+سجّل("invalid UTF-8 sequences remain percent-encoded"، استعلام_UTF8_مشوه["overlong"] == "%C0%AF" و استعلام_UTF8_مشوه["surrogate"] == "%ED%A0%80" و استعلام_UTF8_مشوه["range"] == "%F4%90%80%80" و استعلام_UTF8_مشوه["continuation"] == "%80")
 
 اجعل استعلام_العلامة = حلل_معلمات_الاستعلام("?flag&empty=&=ignored")
 سجّل("optional question mark, bare value, and empty key"، استعلام_العلامة["flag"] == "" و استعلام_العلامة["empty"] == "" و يحتوي(استعلام_العلامة، "") == باطل)
