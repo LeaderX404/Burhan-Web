@@ -24,7 +24,9 @@
 
 يختبر `examples/http_loopback_test.burhan` تبادل TCP/HTTP حيًا عبر loopback، ويثبت وصول الطريقة والمسار وquery والرؤوس والمتن العربي، وفك Unicode في المسار والاستعلام، ثم إرسال رد HTTP وقراءته. يرسل `examples/http_keepalive_loopback_test.burhan` عدة طلبات على اتصال TCP واحد، ويتحقق من كل رد، ومن `Connection: close` عند حد الاتصال/الخادم أو طلب الإغلاق، ومن عدم وصول رد إضافي بعد الإغلاق. جرى تشغيله مقابل خادم Burhan فعلي كعملية منفصلة. يختبر `examples/http_client_regression.burhan` العميل والخادم كعمليتين منفصلتين لطلب واحد. اختبارات `examples/framework_regression.burhan` تختبر routing وnamespaces وmiddleware وreverse routing وquery/Unicode والحالات المشوهة.
 
-تحقّق بناء وتشغيل الاختبارات على Linux x86-64 باستخدام بذرة Burhan الحديثة المذكورة أعلاه. يقبل اختبار keep-alive الوسائط `PORT REQUEST_COUNT limit|close`؛ شغّل خادم المثال أولًا على المنفذ نفسه. أدوات الاختبار هنا هي Burhan نفسه؛ لا يحتاج المشروع إلى كتابة harness بلغة أخرى.
+يستخدم `examples/http_keepalive_benchmark.burhan` عميل Burhan لقياس طلبات health تسلسلية على اتصالات keep-alive، بحد أقصى 8 طلبات لكل TCP socket. نُفّذ benchmark فعليًا على loopback لست جولات من 64 طلبًا؛ النتيجة والبيانات التفصيلية في [تقرير القياس](bench/results/http_keepalive_loopback.md).
+
+بُنيت أمثلة HTTP وشُغّلت على Linux x86-64 باستخدام بذرة Burhan الحديثة المذكورة أعلاه. يقبل اختبار keep-alive الوسائط `PORT REQUEST_COUNT limit|close`؛ ويقبل benchmark `PORT REQUEST_COUNT`، مع تشغيل الخادم أولًا على المنفذ نفسه. توقيت benchmark خارجي حول عملية عميل Burhan لأن الساعة الرتيبة عالية الدقة غير مكشوفة لتطبيق Burhan؛ يشرح التقرير أثر ذلك وحدود الأرقام. تبادل HTTP والخادم والعميل الجديد كلها ببرهان، ولم تُضف شيفرة مضيف أخرى.
 
 ## الحدود الحالية
 
