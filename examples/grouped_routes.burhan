@@ -5,10 +5,10 @@
 
 # كل مجموعة تجمع بادئة ووسطاء ومسارات، ويمكنها احتواء مجموعات فرعية.
 اجعل المجموعات = [
-    {"prefix": "/api", "middleware": [
+    {"prefix": "/api", "namespace": "api", "middleware": [
         {"type": "allow_methods", "methods": ["GET", "POST"]}
     ], "routes": [], "groups": [
-        {"prefix": "/v1", "middleware": [
+        {"prefix": "/v1", "namespace": "v1", "middleware": [
             {"type": "deny_prefix", "prefix": "/api/v1/blocked", "message": "Forbidden by route group"}
         ], "routes": [
             {"method": "GET", "pattern": "/users/:id", "name": "api_user"},
@@ -48,15 +48,15 @@
     إن رد_المجموعة != لاشيء
         اجعل النتيجة = رد_المجموعة
     وإلا
-        إن المطابقة["name"] == "api_user"
+        إن المطابقة["name"] == "api.v1.api_user"
             اجعل بيانات = {"id": المطابقة["params"]["id"]}
             اجعل محتوى = املأ_قالب_HTML("<p>API user: {{id}}</p>"، بيانات)
             اجعل النتيجة = استجابة(200، "text/html; charset=utf-8"، قالب_صفحة("API user"، محتوى))
         وإلا
-            إن المطابقة["name"] == "blocked_user"
+            إن المطابقة["name"] == "api.v1.blocked_user"
                 اجعل النتيجة = استجابة(200، "text/plain; charset=utf-8"، "This route is protected by inherited middleware.\n")
             وإلا
-                إن المطابقة["name"] == "echo"
+                إن المطابقة["name"] == "api.v1.echo"
                     اجعل بيانات = {"path": المطابقة["params"]["path"]}
                     اجعل محتوى = املأ_قالب_HTML("<p>Echo: {{path}}</p>"، بيانات)
                     اجعل النتيجة = استجابة(200، "text/html; charset=utf-8"، قالب_صفحة("API echo"، محتوى))

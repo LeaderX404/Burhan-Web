@@ -196,6 +196,33 @@
 سجّل("nested groups flatten to a conflict-free table"، بناء_المجموعات["ok"] و طول(المسارات_المسطحة) == 4)
 سجّل("reverse routing includes flattened group prefixes"، ولّد_مسار_عكسي(المسارات_المسطحة، "api_user"، {"id": "42"}) == "/api/v1/users/42")
 
+اجعل مجموعات_ذات_نطاق = [
+    {"prefix": "/api", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/health", "name": "index"}], "groups": [
+        {"prefix": "/v1", "namespace": "v1", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "index"}], "groups": [
+            {"prefix": "/admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/roles/:id", "name": "role"}], "groups": []}
+        ]}
+    ]},
+    {"prefix": "/admin", "namespace": "admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/dashboard", "name": "index"}], "groups": []}
+]
+اجعل بناء_نطاقات = ابن_جدول_مجموعات_المسارات(مجموعات_ذات_نطاق)
+اجعل مسارات_نطاقية = بناء_نطاقات["routes"]
+سجّل("group namespaces inherit and compose with dots"، بناء_نطاقات["ok"] و مسارات_نطاقية[0]["name"] == "api.index" و مسارات_نطاقية[1]["name"] == "api.v1.index" و مسارات_نطاقية[2]["name"] == "api.v1.role" و مسارات_نطاقية[3]["name"] == "admin.index")
+سجّل("reverse routing accepts fully qualified inherited names"، ولّد_مسار_عكسي(مسارات_نطاقية، "api.v1.index"، {"id": "42"}) == "/api/v1/users/42" و ولّد_مسار_عكسي(مسارات_نطاقية، "api.v1.role"، {"id": "7"}) == "/api/v1/admin/roles/7" و ولّد_مسار_عكسي(مسارات_نطاقية، "admin.index"، {}) == "/admin/dashboard")
+
+اجعل مجموعات_تكرار_النطاق = [
+    {"prefix": "/one", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "show"}], "groups": []},
+    {"prefix": "/two", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/posts/:id", "name": "show"}], "groups": []}
+]
+اجعل بناء_تكرار_النطاق = ابن_جدول_مجموعات_المسارات(مجموعات_تكرار_النطاق)
+اجعل مسارات_تكرار_النطاق = افرد_مجموعات_المسارات(مجموعات_تكرار_النطاق)
+اجعل اختبار_تكرار_النطاق = بناء_تكرار_النطاق["ok"] == باطل
+إن اختبار_تكرار_النطاق
+    اجعل تقرير_تكرار_النطاق = بناء_تكرار_النطاق["conflict"]
+    اجعل اختبار_تكرار_النطاق = تقرير_تكرار_النطاق["kind"] == "duplicate_name" و تقرير_تكرار_النطاق["route_name"] == "api.show" و تقرير_تكرار_النطاق["first_pattern"] == "/one/users/:id" و تقرير_تكرار_النطاق["second_pattern"] == "/two/posts/:id"
+نهاية
+سجّل("builder rejects duplicate fully qualified names after flattening"، اختبار_تكرار_النطاق)
+سجّل("reverse routing refuses repeated namespaced names from flatten-only groups"، ولّد_مسار_عكسي(مسارات_تكرار_النطاق، "api.show"، {"id": "1"}) == لاشيء)
+
 اجعل مجموعات_أسماء_مكررة = [
     {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "resource"}], "groups": []},
     {"prefix": "/admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/roles/:id", "name": "resource"}], "groups": []}
