@@ -1,0 +1,66 @@
+استورد "lib/framework.burhan"
+
+اجعل الطريقة = اقرأ()
+اجعل المسار = اقرأ()
+
+# كل مجموعة تجمع بادئة ووسطاء ومسارات، ويمكنها احتواء مجموعات فرعية.
+اجعل المجموعات = [
+    {"prefix": "/api", "middleware": [
+        {"type": "allow_methods", "methods": ["GET", "POST"]}
+    ], "routes": [], "groups": [
+        {"prefix": "/v1", "middleware": [
+            {"type": "deny_prefix", "prefix": "/api/v1/blocked", "message": "Forbidden by route group"}
+        ], "routes": [
+            {"method": "GET", "pattern": "/users/:id", "name": "api_user"},
+            {"method": "GET", "pattern": "/blocked/:id", "name": "blocked_user"},
+            {"method": "*", "pattern": "/echo/*path", "name": "echo"}
+        ], "groups": [
+            {"prefix": "/admin", "middleware": [
+                {"type": "allow_methods", "methods": ["GET"]}
+            ], "routes": [
+                {"method": "GET", "pattern": "/roles/:id", "name": "admin_role"}
+            ], "groups": []}
+        ]}
+    ]}
+]
+
+اجعل المسارات = افرد_مجموعات_المسارات(المجموعات)
+اجعل المطابقة = ابحث_عن_مسار(المسارات، الطريقة، المسار)
+
+إن المطابقة == لاشيء
+    اجعل الطرق = طرق_المسار(المسارات، المسار)
+    إن طول(الطرق) > 0
+        اجعل النتيجة = استجابة(405، "text/plain; charset=utf-8"، "Method Not Allowed: " + صل(الطرق، ", ") + "\n")
+    وإلا
+        اجعل النتيجة = استجابة(404، "text/plain; charset=utf-8"، "Not Found\n")
+    نهاية
+وإلا
+    اجعل رد_المجموعة = شغّل_الوسائط(المطابقة["middleware"]، الطريقة، المسار)
+    إن رد_المجموعة != لاشيء
+        اجعل النتيجة = رد_المجموعة
+    وإلا
+        إن المطابقة["name"] == "api_user"
+            اجعل بيانات = {"id": المطابقة["params"]["id"]}
+            اجعل محتوى = املأ_قالب_HTML("<p>API user: {{id}}</p>"، بيانات)
+            اجعل النتيجة = استجابة(200، "text/html; charset=utf-8"، قالب_صفحة("API user"، محتوى))
+        وإلا
+            إن المطابقة["name"] == "blocked_user"
+                اجعل النتيجة = استجابة(200، "text/plain; charset=utf-8"، "This route is protected by inherited middleware.\n")
+            وإلا
+                إن المطابقة["name"] == "echo"
+                    اجعل بيانات = {"path": المطابقة["params"]["path"]}
+                    اجعل محتوى = املأ_قالب_HTML("<p>Echo: {{path}}</p>"، بيانات)
+                    اجعل النتيجة = استجابة(200، "text/html; charset=utf-8"، قالب_صفحة("API echo"، محتوى))
+                وإلا
+                    اجعل بيانات = {"id": المطابقة["params"]["id"]}
+                    اجعل محتوى = املأ_قالب_HTML("<p>Admin role: {{id}}</p>"، بيانات)
+                    اجعل النتيجة = استجابة(200، "text/html; charset=utf-8"، قالب_صفحة("Admin role"، محتوى))
+                نهاية
+            نهاية
+        نهاية
+    نهاية
+نهاية
+
+اطبع_سطر النتيجة["status"]
+اطبع_سطر النتيجة["content_type"]
+اطبع_سطر النتيجة["body"]

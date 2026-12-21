@@ -50,9 +50,9 @@
 اجعل مطابقة_أي_طريقة = ابحث_عن_مسار(المسارات، "PATCH"، "/ping")
 اجعل اختبار_أي_طريقة = باطل
 إن مطابقة_أي_طريقة != لاشيء
-    اجعل اختبار_أي_طريقة = مطابقة_أي_طريقة["name"] == "ping"
+    اجعل اختبار_أي_طريقة = مطابقة_أي_طريقة["name"] == "ping" و طول(مطابقة_أي_طريقة["middleware"]) == 0
 نهاية
-سجّل("wildcard method"، اختبار_أي_طريقة)
+سجّل("wildcard method and flat-route compatibility"، اختبار_أي_طريقة)
 
 اجعل الوسطاء = [
     {"type": "deny_prefix", "prefix": "/private", "message": "Forbidden"},
@@ -85,3 +85,59 @@
     اجعل اختبار_القالب = باطل
 نهاية
 سجّل("page title escaped and trusted content preserved"، اختبار_القالب)
+
+اجعل مجموعات = [
+    {"prefix": "/api/", "middleware": [{"type": "allow_methods", "methods": ["GET", "POST"]}], "routes": [], "groups": [
+        {"prefix": "v1/", "middleware": [{"type": "deny_prefix", "prefix": "/api/v1/blocked", "message": "Group blocked"}], "routes": [
+            {"method": "GET", "pattern": "/users/:id/", "name": "api_user"},
+            {"method": "GET", "pattern": "/blocked/:id", "name": "blocked"},
+            {"method": "*", "pattern": "/any/*path", "name": "any_method"}
+        ], "groups": [
+            {"prefix": "/admin", "middleware": [{"type": "allow_methods", "methods": ["GET"]}], "routes": [
+                {"method": "GET", "pattern": "/roles/:id", "name": "admin_role"}
+            ], "groups": []}
+        ]}
+    ]}
+]
+اجعل المسارات_المسطحة = افرد_مجموعات_المسارات(مجموعات)
+سجّل("nested groups flatten to four routes"، طول(المسارات_المسطحة) == 4)
+
+اجعل مسار_المستخدم = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/users/42/")
+اجعل اختبار_مسار_المجموعة = باطل
+إن مسار_المستخدم != لاشيء
+    اجعل اختبار_مسار_المجموعة = مسار_المستخدم["name"] == "api_user" و مسار_المستخدم["params"]["id"] == "42" و طول(مسار_المستخدم["middleware"]) == 2 و مسار_المستخدم["middleware"][0]["type"] == "allow_methods" و مسار_المستخدم["middleware"][1]["type"] == "deny_prefix"
+نهاية
+سجّل("nested prefix, params, inherited middleware"، اختبار_مسار_المجموعة)
+
+اجعل مسار_محجوب = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/blocked/7")
+اجعل رد_المجموعة = لاشيء
+إن مسار_محجوب != لاشيء
+    اجعل رد_المجموعة = شغّل_الوسائط(مسار_محجوب["middleware"]، "GET"، "/api/v1/blocked/7")
+نهاية
+اجعل اختبار_وسيط_المجموعة = باطل
+إن رد_المجموعة != لاشيء
+    اجعل اختبار_وسيط_المجموعة = رد_المجموعة["status"] == 403
+نهاية
+سجّل("group middleware runs on matched route"، اختبار_وسيط_المجموعة)
+
+اجعل مسار_متداخل = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/admin/roles/9")
+اجعل اختبار_مجموعة_متداخلة = باطل
+إن مسار_متداخل != لاشيء
+    اجعل اختبار_مجموعة_متداخلة = مسار_متداخل["name"] == "admin_role" و مسار_متداخل["params"]["id"] == "9" و طول(مسار_متداخل["middleware"]) == 3
+نهاية
+سجّل("three-level nested group"، اختبار_مجموعة_متداخلة)
+
+اجعل مسار_عام = ابحث_عن_مسار(المسارات_المسطحة، "PATCH"، "/api/v1/any/a/b")
+اجعل اختبار_مسار_عام = باطل
+إن مسار_عام != لاشيء
+    اجعل اختبار_مسار_عام = مسار_عام["name"] == "any_method" و مسار_عام["params"]["path"] == "a/b"
+نهاية
+سجّل("group wildcard method and path"، اختبار_مسار_عام)
+
+اجعل المسار_غير_الموجود = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/missing/9")
+اجعل طرق_المسار_غير_الموجود = طرق_المسار(المسارات_المسطحة، "/api/v1/missing/9")
+سجّل("group path with no match"، المسار_غير_الموجود == لاشيء و طول(طرق_المسار_غير_الموجود) == 0)
+
+اجعل طريقة_غير_مطابقة = ابحث_عن_مسار(المسارات_المسطحة، "PATCH"، "/api/v1/users/9")
+اجعل طرق_المسار_المطابق = طرق_المسار(المسارات_المسطحة، "/api/v1/users/9")
+سجّل("group path with unsupported method"، طريقة_غير_مطابقة == لاشيء و طول(طرق_المسار_المطابق) == 1 و يحتوي(طرق_المسار_المطابق، "GET"))
