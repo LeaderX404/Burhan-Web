@@ -41,6 +41,24 @@
 سجّل("same pattern on distinct methods is allowed"، بناء_المسارات["ok"] و بناء_المسارات["conflict"] == لاشيء و طول(بناء_المسارات["routes"]) == 3)
 اجعل المسارات = بناء_المسارات["routes"]
 
+اجعل مسارات_عكسية = [
+    {"method": "GET", "pattern": "/users/:id", "name": "show"},
+    {"method": "GET", "pattern": "/search/:query", "name": "search"},
+    {"method": "GET", "pattern": "/files/*path", "name": "files"},
+    {"method": "GET", "pattern": "/health", "name": "health"}
+]
+سجّل("reverse routing substitutes a named dynamic route"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "42"}) == "/users/42")
+سجّل("reverse routing escapes reserved path characters"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "a b&c+"}) == "/search/a%20b%26c%2B")
+سجّل("reverse routing preserves Unicode path values"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "أحمد"}) == "/search/أحمد")
+سجّل("reverse routing rejects slash in a single-segment parameter"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "a/b"}) == لاشيء)
+سجّل("reverse routing rejects empty single-segment parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": ""}) == لاشيء)
+سجّل("reverse routing rejects missing parameters and unknown names"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {}) == لاشيء و ولّد_مسار_عكسي(مسارات_عكسية، "missing"، {}) == لاشيء)
+سجّل("reverse routing preserves wildcard separators and escapes values"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": "css/site v1.css"}) == "/files/css/site%20v1.css")
+سجّل("reverse routing canonicalizes an empty wildcard remainder"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": ""}) == "/files")
+سجّل("reverse routing rejects a wildcard value ending in slash"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": "css/"}) == لاشيء)
+سجّل("reverse routing supports named static routes without parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "health"، {}) == "/health")
+سجّل("reverse routing rejects line-breaking path parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "line\nbreak"}) == لاشيء)
+
 اجعل بناء_مسار_مكرر = ابن_جدول_المسارات([
     {"method": "GET", "pattern": "/health", "name": "health"},
     {"method": "GET", "pattern": "/health/", "name": "health_slash"}
@@ -157,6 +175,7 @@
 اجعل بناء_المجموعات = ابن_جدول_مجموعات_المسارات(مجموعات)
 اجعل المسارات_المسطحة = بناء_المجموعات["routes"]
 سجّل("nested groups flatten to a conflict-free table"، بناء_المجموعات["ok"] و طول(المسارات_المسطحة) == 4)
+سجّل("reverse routing includes flattened group prefixes"، ولّد_مسار_عكسي(المسارات_المسطحة، "api_user"، {"id": "42"}) == "/api/v1/users/42")
 
 اجعل مجموعات_متعارضة = [
     {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "api_user"}], "groups": []},
