@@ -146,7 +146,16 @@
 اجعل استعلام_بحث = حلل_معلمات_الاستعلام(هدف_بحث)
 سجّل("query path extracted from target"، مسار_من_الهدف(هدف_بحث) == "/search")
 سجّل("query values, plus spaces, and embedded equals"، استعلام_بحث["q"] == "Burhan Web" و استعلام_بحث["page"] == "2" و استعلام_بحث["token"] == "a=b")
-سجّل("query percent escapes preserved"، استعلام_بحث["raw"] == "a%26b")
+سجّل("query percent-encoded separator decoded"، استعلام_بحث["raw"] == "a&b")
+
+اجعل استعلام_ترميزات = حلل_معلمات_الاستعلام("/search?space=a%20b&reserved=x%26y&joined=c%3Dd&percent=%25&lower=%2b&key%20name=value&once=%2526")
+سجّل("valid printable ASCII escapes, lowercase hex, and decoded key"، استعلام_ترميزات["space"] == "a b" و استعلام_ترميزات["reserved"] == "x&y" و استعلام_ترميزات["joined"] == "c=d" و استعلام_ترميزات["percent"] == "%" و استعلام_ترميزات["lower"] == "+" و استعلام_ترميزات["key name"] == "value" و استعلام_ترميزات["once"] == "%26")
+
+اجعل استعلام_مشوه = حلل_معلمات_الاستعلام("bad=%&short=%2&tail=x%&hex=%GG&high=%G2&low=%2G&badend=%A")
+سجّل("malformed and non-hex escapes remain literal"، استعلام_مشوه["bad"] == "%" و استعلام_مشوه["short"] == "%2" و استعلام_مشوه["tail"] == "x%" و استعلام_مشوه["hex"] == "%GG" و استعلام_مشوه["high"] == "%G2" و استعلام_مشوه["low"] == "%2G" و استعلام_مشوه["badend"] == "%A")
+
+اجعل استعلام_غير_ASCII = حلل_معلمات_الاستعلام("arabic=%D8%A3&control=%0A&delete=%7F")
+سجّل("non-printable and non-ASCII byte escapes remain encoded"، استعلام_غير_ASCII["arabic"] == "%D8%A3" و استعلام_غير_ASCII["control"] == "%0A" و استعلام_غير_ASCII["delete"] == "%7F")
 
 اجعل استعلام_العلامة = حلل_معلمات_الاستعلام("?flag&empty=&=ignored")
 سجّل("optional question mark, bare value, and empty key"، استعلام_العلامة["flag"] == "" و استعلام_العلامة["empty"] == "" و يحتوي(استعلام_العلامة، "") == باطل)
