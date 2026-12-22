@@ -1,0 +1,20 @@
+استورد "lib/framework.burhan"
+# GET /users/:id مع تحقق int موقّع 64-bit.
+اجعل الطريقة = اقرأ()
+اجعل المسار = مسار_من_الهدف(اقرأ())
+اجعل المسارات = [{"method": "GET", "pattern": "/users/:id", "name": "user", "param_types": {"id": "int"}}]
+اجعل البناء = ابن_جدول_المسارات(المسارات)
+اجعل المطابقة = ابحث_عن_مسار(البناء["routes"]، الطريقة، المسار)
+إن المطابقة == لاشيء
+    اجعل الطرق = طرق_المسار(البناء["routes"]، المسار)
+    اجعل النتيجة = استجابة(404، "text/plain; charset=utf-8"، "Not Found")
+    إن طول(الطرق) > 0
+        اجعل النتيجة = استجابة_مع_السماح(405، "text/plain; charset=utf-8"، "Method Not Allowed"، الطرق)
+    نهاية
+وإلا
+    اجعل النتيجة = استجابة(200، "text/plain; charset=utf-8"، "user:" + نص(المطابقة["typed_params"]["id"]))
+    إن المطابقة["validation"]["ok"] == باطل
+        اجعل النتيجة = استجابة(422، "text/plain; charset=utf-8"، "Invalid path parameter: expected int")
+    نهاية
+نهاية
+اطبع_سطر نص(النتيجة["status"]) + "\n" + النتيجة["content_type"] + "\n" + النتيجة["body"]

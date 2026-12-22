@@ -1,0 +1,52 @@
+استورد "lib/http.burhan"
+
+دالة يلزم(الشرط، الرسالة)
+    إن ليس الشرط
+        ارفض(الرسالة)
+    نهاية
+نهاية
+
+اجعل المنفذ = حاول_عد(لينكس_وسيط(1))
+إن المنفذ == لاشيء أو المنفذ < 1 أو المنفذ > 65535
+    ارفض("الاستخدام: http_framework_comparison PORT")
+نهاية
+
+اجعل الصحة = اطلب_HTTP(المنفذ، "GET"، "/api/v1/health"، ""، "")
+يلزم(الصحة != لاشيء و الصحة["حالة"] == 200 و الصحة["متن"] == "ready"، "GET health differs")
+اطبع_سطر "PASS GET /api/v1/health -> 200 ready"
+
+اجعل المحتوى = "line1\nline2"
+اجعل المقبس = شبكة_اتصل(المنفذ)
+يلزم(المقبس >= 0، "could not connect for echo request")
+اجعل الطلب = "POST /api/v1/echo/42?name=%D8%A3 HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: text/plain\r\nContent-Length: 11\r\nX-Trace: case-1\r\n\r\n" + المحتوى
+يلزم(شبكة_أرسل(المقبس، الطلب)، "could not send echo request")
+اجعل الصدى = HTTP_اقرأ_رد(المقبس، باطل)
+شبكة_أغلق(المقبس)
+اجعل المتوقع = "POST|/api/v1/echo/42|api.v1.echo|42|أ|case-1|line1\nline2"
+يلزم(الصدى != لاشيء و الصدى["حالة"] == 201 و الصدى["متن"] == المتوقع، "POST echo response differs")
+اطبع_سطر "PASS POST dynamic route + UTF-8 query + header + multiline body -> 201"
+
+اجعل طريقة_مرفوضة = اطلب_HTTP(المنفذ، "GET"، "/api/v1/echo/42"، ""، "")
+يلزم(طريقة_مرفوضة != لاشيء و طريقة_مرفوضة["حالة"] == 405 و طريقة_مرفوضة["ترويسات"]["allow"] == "POST"، "GET on POST route must include Allow: POST")
+اطبع_سطر "PASS wrong method on POST route -> 405 Allow: POST"
+
+اجعل مسار_مفقود = اطلب_HTTP(المنفذ، "GET"، "/api/v1/missing"، ""، "")
+يلزم(مسار_مفقود != لاشيء و مسار_مفقود["حالة"] == 404، "unknown path must be 404")
+اطبع_سطر "PASS unknown path -> 404"
+
+اجعل معامل_رقمي_غير_صالح = اطلب_HTTP(المنفذ، "POST"، "/api/v1/echo/not-an-int"، ""، "")
+يلزم(معامل_رقمي_غير_صالح != لاشيء و معامل_رقمي_غير_صالح["حالة"] == 422، "invalid int path parameter must be 422")
+اطبع_سطر "PASS invalid typed path parameter -> 422"
+
+اجعل معامل_عشري = اطلب_HTTP(المنفذ، "POST"، "/api/v1/echo/1.5"، ""، "")
+يلزم(معامل_عشري != لاشيء و معامل_عشري["حالة"] == 422، "decimal path parameter must be 422")
+اطبع_سطر "PASS decimal path parameter -> 422"
+
+اجعل تجاوز_int64 = اطلب_HTTP(المنفذ، "POST"، "/api/v1/echo/9223372036854775808"، ""، "")
+يلزم(تجاوز_int64 != لاشيء و تجاوز_int64["حالة"] == 422، "int64 overflow path parameter must be 422")
+اطبع_سطر "PASS int64 overflow path parameter -> 422"
+
+اجعل طريقة_مرفوضة_للصحة = اطلب_HTTP(المنفذ، "PATCH"، "/api/v1/health"، ""، "")
+يلزم(طريقة_مرفوضة_للصحة != لاشيء و طريقة_مرفوضة_للصحة["حالة"] == 405 و طريقة_مرفوضة_للصحة["ترويسات"]["allow"] == "GET"، "PATCH on GET route must include Allow: GET")
+اطبع_سطر "PASS unsupported method on GET route -> 405 Allow: GET"
+اطبع_سطر "status=PASS"
