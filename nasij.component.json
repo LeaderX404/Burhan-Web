@@ -1,0 +1,9 @@
+{
+  "schema": "nasij.declaration.v1",
+  "id": "web",
+  "kind": "library",
+  "status": "planned",
+  "provides": [],
+  "requires": [],
+  "proof_path": "LICENSE"
+}
