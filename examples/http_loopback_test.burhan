@@ -21,7 +21,7 @@
 يلزم(المقبول >= 0، "تعذّر قبول TCP loopback")
 
 اجعل الجسم = "مرحبًا من loopback\nسطر ثانٍ"
-اجعل الهدف = "/api/v1/echo/%D9%A7?name=%D8%A3%D8%AD%D9%85%D8%AF"
+اجعل الهدف = "/api/v1/echo/7?name=%D8%A3%D8%AD%D9%85%D8%AF"
 اجعل نص_الطلب = "POST " + الهدف + " HTTP/1.1\r\nHost: 127.0.0.1:" + نص(المنفذ) + "\r\nX-Trace: cue-loopback\r\nContent-Type: text/plain\r\nContent-Length: " + نص(شبكة_بايتات(الجسم)) + "\r\n\r\n" + الجسم
 يلزم(شبكة_أرسل(العميل، نص_الطلب)، "تعذّر إرسال طلب HTTP عبر loopback")
 
@@ -39,7 +39,7 @@
 يلزم(الرد != لاشيء، "تعذّر تحليل رد HTTP على العميل")
 يلزم(الرد["حالة"] == 201، "رمز حالة الرد غير صحيح")
 يلزم(الرد["ترويسات"]["content-type"] == "text/plain; charset=utf-8"، "ترويسة Content-Type في الرد غير صحيحة")
-يلزم(الرد["متن"] == "POST|/api/v1/echo/%D9%A7|api.v1.echo|٧|أحمد|cue-loopback|" + الجسم، "الرد لم يثبت route group أو path/query decoding أو header أو body Unicode")
+يلزم(الرد["متن"] == "POST|/api/v1/echo/7|api.v1.echo|7|أحمد|cue-loopback|" + الجسم، "الرد لم يثبت route group أو typed int أو query/header/body Unicode")
 
 شبكة_أغلق(المقبول)
 شبكة_أغلق(العميل)
