@@ -1,0 +1,332 @@
+استورد "lib/framework.burhan"
+
+دالة سجّل(الاسم، النتيجة)
+    إن النتيجة
+        اطبع_سطر "PASS " + الاسم
+    وإلا
+        اطبع_سطر "FAIL " + الاسم
+    نهاية
+نهاية
+
+اجعل معلمات_المستخدم = طابق_المسار("/users/:id"، "/users/42/")
+اجعل اختبار_المعامل = باطل
+إن معلمات_المستخدم != لاشيء
+    اجعل اختبار_المعامل = معلمات_المستخدم["id"] == "42"
+نهاية
+سجّل("dynamic segment and trailing slash"، اختبار_المعامل)
+
+اجعل معلمات_عربية = طابق_المسار("/users/:id"، "/users/%D8%A3")
+اجعل اختبار_مسار_عربي = باطل
+إن معلمات_عربية != لاشيء
+    اجعل اختبار_مسار_عربي = معلمات_عربية["id"] == "أ"
+نهاية
+سجّل("encoded UTF-8 path parameters decode to Unicode"، اختبار_مسار_عربي)
+
+اجعل معلمات_شرطة_مشفرة = طابق_المسار("/files/:name"، "/files/a%2Fb")
+اجعل اختبار_شرطة_مشفرة = باطل
+إن معلمات_شرطة_مشفرة != لاشيء
+    اجعل اختبار_شرطة_مشفرة = معلمات_شرطة_مشفرة["name"] == "a%2Fb"
+نهاية
+سجّل("encoded slash remains inside its path segment"، اختبار_شرطة_مشفرة)
+
+اجعل معلمات_الملف = طابق_المسار("/files/*path"، "/files/css/site.css")
+اجعل اختبار_الـwildcard = باطل
+إن معلمات_الملف != لاشيء
+    اجعل اختبار_الـwildcard = معلمات_الملف["path"] == "css/site.css"
+نهاية
+سجّل("multi-segment wildcard"، اختبار_الـwildcard)
+
+اجعل معلمات_فارغة = طابق_المسار("/files/*path"، "/files/")
+اجعل اختبار_الـwildcard_الفارغ = باطل
+إن معلمات_فارغة != لاشيء
+    اجعل اختبار_الـwildcard_الفارغ = معلمات_فارغة["path"] == ""
+نهاية
+سجّل("empty wildcard remainder"، اختبار_الـwildcard_الفارغ)
+
+اجعل نمط_غير_صالح = طابق_المسار("/files/*path/end"، "/files/css/end")
+سجّل("wildcard must be terminal"، نمط_غير_صالح == لاشيء)
+
+اجعل المسارات = [
+    {"method": "GET", "pattern": "/users/:id", "name": "show"},
+    {"method": "POST", "pattern": "/users/:id", "name": "update"},
+    {"method": "*", "pattern": "/ping", "name": "ping"}
+]
+اجعل بناء_المسارات = ابن_جدول_المسارات(المسارات)
+سجّل("same pattern on distinct methods is allowed"، بناء_المسارات["ok"] و بناء_المسارات["conflict"] == لاشيء و طول(بناء_المسارات["routes"]) == 3)
+اجعل المسارات = بناء_المسارات["routes"]
+
+اجعل بناء_أسماء_مكررة_لطريقتين = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/health", "name": "health"},
+    {"method": "POST", "pattern": "/health", "name": "health"}
+])
+اجعل اختبار_اسم_مكرر_لطريقتين = بناء_أسماء_مكررة_لطريقتين["ok"] == باطل
+إن اختبار_اسم_مكرر_لطريقتين
+    اجعل تقرير_اسم_مكرر_لطريقتين = بناء_أسماء_مكررة_لطريقتين["conflict"]
+    اجعل اختبار_اسم_مكرر_لطريقتين = تقرير_اسم_مكرر_لطريقتين["kind"] == "duplicate_name" و تقرير_اسم_مكرر_لطريقتين["route_name"] == "health" و تقرير_اسم_مكرر_لطريقتين["first_index"] == 0 و تقرير_اسم_مكرر_لطريقتين["second_index"] == 1 و طول(بناء_أسماء_مكررة_لطريقتين["routes"]) == 0
+نهاية
+سجّل("duplicate names are rejected even across distinct methods"، اختبار_اسم_مكرر_لطريقتين)
+
+اجعل مسارات_اسم_ملتبس = [
+    {"method": "GET", "pattern": "/users/:id", "name": "resource"},
+    {"method": "GET", "pattern": "/posts/:id", "name": "resource"}
+]
+اجعل بناء_اسم_ملتبس = ابن_جدول_المسارات(مسارات_اسم_ملتبس)
+سجّل("duplicate names across different patterns are rejected"، بناء_اسم_ملتبس["ok"] == باطل و بناء_اسم_ملتبس["conflict"]["route_name"] == "resource")
+سجّل("reverse routing refuses an ambiguous duplicate name"، ولّد_مسار_عكسي(مسارات_اسم_ملتبس، "resource"، {"id": "7"}) == لاشيء)
+
+اجعل مسارات_عكسية = [
+    {"method": "GET", "pattern": "/users/:id", "name": "show"},
+    {"method": "GET", "pattern": "/search/:query", "name": "search"},
+    {"method": "GET", "pattern": "/files/*path", "name": "files"},
+    {"method": "GET", "pattern": "/health", "name": "health"}
+]
+سجّل("reverse routing substitutes a named dynamic route"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "42"}) == "/users/42")
+سجّل("reverse routing escapes reserved path characters"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "a b&c+"}) == "/search/a%20b%26c%2B")
+سجّل("reverse routing UTF-8 percent-encodes Unicode values"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "أحمد"}) == "/search/%D8%A3%D8%AD%D9%85%D8%AF")
+سجّل("reverse routing rejects slash in a single-segment parameter"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": "a/b"}) == لاشيء)
+سجّل("reverse routing rejects empty single-segment parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {"id": ""}) == لاشيء)
+سجّل("reverse routing rejects missing parameters and unknown names"، ولّد_مسار_عكسي(مسارات_عكسية، "show"، {}) == لاشيء و ولّد_مسار_عكسي(مسارات_عكسية، "missing"، {}) == لاشيء)
+سجّل("reverse routing preserves wildcard separators and escapes values"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": "css/site v1.css"}) == "/files/css/site%20v1.css")
+سجّل("reverse routing canonicalizes an empty wildcard remainder"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": ""}) == "/files")
+سجّل("reverse routing rejects a wildcard value ending in slash"، ولّد_مسار_عكسي(مسارات_عكسية، "files"، {"path": "css/"}) == لاشيء)
+سجّل("reverse routing supports named static routes without parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "health"، {}) == "/health")
+سجّل("reverse routing rejects line-breaking path parameters"، ولّد_مسار_عكسي(مسارات_عكسية، "search"، {"query": "line\nbreak"}) == لاشيء)
+
+اجعل بناء_مسار_مكرر = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/health", "name": "health"},
+    {"method": "GET", "pattern": "/health/", "name": "health_slash"}
+])
+اجعل اختبار_تعارض_مكرر = بناء_مسار_مكرر["ok"] == باطل
+إن اختبار_تعارض_مكرر
+    اجعل تعارض_مكرر = بناء_مسار_مكرر["conflict"]
+    اجعل اختبار_تعارض_مكرر = تعارض_مكرر["first_index"] == 0 و تعارض_مكرر["second_index"] == 1 و تعارض_مكرر["method"] == "GET" و تعارض_مكرر["first_name"] == "health" و تعارض_مكرر["second_name"] == "health_slash" و طول(بناء_مسار_مكرر["routes"]) == 0
+نهاية
+سجّل("same-method normalized duplicate is rejected with pair details"، اختبار_تعارض_مكرر)
+
+اجعل بناء_تعارض_ثابت_ومعامل = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/items/:id", "name": "item"},
+    {"method": "GET", "pattern": "/items/new", "name": "new_item"}
+])
+اجعل اختبار_تعارض_ثابت_ومعامل = بناء_تعارض_ثابت_ومعامل["ok"] == باطل
+إن اختبار_تعارض_ثابت_ومعامل
+    اجعل تقرير_ثابت_ومعامل = بناء_تعارض_ثابت_ومعامل["conflict"]
+    اجعل اختبار_تعارض_ثابت_ومعامل = تقرير_ثابت_ومعامل["first_pattern"] == "/items/:id" و تقرير_ثابت_ومعامل["second_pattern"] == "/items/new"
+نهاية
+سجّل("static path overlapping a parameter is rejected"، اختبار_تعارض_ثابت_ومعامل)
+
+اجعل بناء_تعارض_جامح = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/files/*path", "name": "files"},
+    {"method": "GET", "pattern": "/files/:name", "name": "file"}
+])
+سجّل("terminal wildcard overlapping a parameter is rejected"، بناء_تعارض_جامح["ok"] == باطل)
+
+اجعل بناء_تعارض_ذيل_فارغ = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/files/*path", "name": "files"},
+    {"method": "GET", "pattern": "/files", "name": "file_index"}
+])
+سجّل("terminal wildcard overlaps a route with an empty remainder"، بناء_تعارض_ذيل_فارغ["ok"] == باطل)
+
+اجعل بناء_تعارض_طريقة_جامحة = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/health", "name": "health_get"},
+    {"method": "*", "pattern": "/health", "name": "health_any"}
+])
+اجعل اختبار_تعارض_طريقة_جامحة = بناء_تعارض_طريقة_جامحة["ok"] == باطل
+إن اختبار_تعارض_طريقة_جامحة
+    اجعل تقرير_طريقة_جامحة = بناء_تعارض_طريقة_جامحة["conflict"]
+    اجعل اختبار_تعارض_طريقة_جامحة = تقرير_طريقة_جامحة["method"] == "GET"
+نهاية
+سجّل("wildcard method conflicts with a matching concrete method"، اختبار_تعارض_طريقة_جامحة)
+
+اجعل بناء_مسارات_منفصلة = ابن_جدول_المسارات([
+    {"method": "GET", "pattern": "/users/:id", "name": "user"},
+    {"method": "GET", "pattern": "/posts/:id", "name": "post"}
+])
+سجّل("non-overlapping patterns on same method are allowed"، بناء_مسارات_منفصلة["ok"] و بناء_مسارات_منفصلة["conflict"] == لاشيء)
+
+اجعل الطرق = طرق_المسار(المسارات، "/users/42")
+اجعل اختبار_الطرق = طول(الطرق) == 2
+إن يحتوي(الطرق، "GET") == باطل
+    اجعل اختبار_الطرق = باطل
+نهاية
+إن يحتوي(الطرق، "POST") == باطل
+    اجعل اختبار_الطرق = باطل
+نهاية
+سجّل("methods for matched path"، اختبار_الطرق)
+
+اجعل مطابقة_أي_طريقة = ابحث_عن_مسار(المسارات، "PATCH"، "/ping")
+اجعل اختبار_أي_طريقة = باطل
+إن مطابقة_أي_طريقة != لاشيء
+    اجعل اختبار_أي_طريقة = مطابقة_أي_طريقة["name"] == "ping" و طول(مطابقة_أي_طريقة["middleware"]) == 0
+نهاية
+سجّل("wildcard method and flat-route compatibility"، اختبار_أي_طريقة)
+
+اجعل الوسطاء = [
+    {"type": "deny_prefix", "prefix": "/private", "message": "Forbidden"},
+    {"type": "allow_methods", "methods": ["GET"]}
+]
+اجعل رفض_خاص = شغّل_الوسائط(الوسطاء، "GET"، "/private/data")
+اجعل اختبار_رفض_خاص = باطل
+إن رفض_خاص != لاشيء
+    اجعل اختبار_رفض_خاص = رفض_خاص["status"] == 403
+نهاية
+سجّل("deny-prefix middleware"، اختبار_رفض_خاص)
+
+اجعل رفض_الطريقة = شغّل_الوسائط(الوسطاء، "POST"، "/users")
+اجعل اختبار_رفض_الطريقة = باطل
+إن رفض_الطريقة != لاشيء
+    اجعل اختبار_رفض_الطريقة = رفض_الطريقة["status"] == 405
+نهاية
+سجّل("allow-methods middleware"، اختبار_رفض_الطريقة)
+
+اجعل حد_البادئة = وسيط_منع_بادئة("/privateer"، "/private"، "Forbidden")
+سجّل("prefix boundary"، حد_البادئة == لاشيء)
+
+اجعل بيانات = {"name": "<A&B>"}
+اجعل صفحة_جزئية = املأ_قالب_HTML("<b>{{name}}</b>|{{name}}"، بيانات)
+سجّل("multi-placeholder HTML escaping"، صفحة_جزئية == "<b>&lt;A&amp;B&gt;</b>|&lt;A&amp;B&gt;")
+
+اجعل صفحة = قالب_صفحة("<title>"، "<p>trusted markup</p>")
+اجعل اختبار_القالب = يحتوي(صفحة، "<title>&lt;title&gt;</title>")
+إن يحتوي(صفحة، "<p>trusted markup</p>") == باطل
+    اجعل اختبار_القالب = باطل
+نهاية
+سجّل("page title escaped and trusted content preserved"، اختبار_القالب)
+
+اجعل مجموعات = [
+    {"prefix": "/api/", "middleware": [{"type": "allow_methods", "methods": ["GET", "POST"]}], "routes": [], "groups": [
+        {"prefix": "v1/", "middleware": [{"type": "deny_prefix", "prefix": "/api/v1/blocked", "message": "Group blocked"}], "routes": [
+            {"method": "GET", "pattern": "/users/:id/", "name": "api_user"},
+            {"method": "GET", "pattern": "/blocked/:id", "name": "blocked"},
+            {"method": "*", "pattern": "/any/*path", "name": "any_method"}
+        ], "groups": [
+            {"prefix": "/admin", "middleware": [{"type": "allow_methods", "methods": ["GET"]}], "routes": [
+                {"method": "GET", "pattern": "/roles/:id", "name": "admin_role"}
+            ], "groups": []}
+        ]}
+    ]}
+]
+اجعل بناء_المجموعات = ابن_جدول_مجموعات_المسارات(مجموعات)
+اجعل المسارات_المسطحة = بناء_المجموعات["routes"]
+سجّل("nested groups flatten to a conflict-free table"، بناء_المجموعات["ok"] و طول(المسارات_المسطحة) == 4)
+سجّل("reverse routing includes flattened group prefixes"، ولّد_مسار_عكسي(المسارات_المسطحة، "api_user"، {"id": "42"}) == "/api/v1/users/42")
+
+اجعل مجموعات_ذات_نطاق = [
+    {"prefix": "/api", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/health", "name": "index"}], "groups": [
+        {"prefix": "/v1", "namespace": "v1", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "index"}], "groups": [
+            {"prefix": "/admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/roles/:id", "name": "role"}], "groups": []}
+        ]}
+    ]},
+    {"prefix": "/admin", "namespace": "admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/dashboard", "name": "index"}], "groups": []}
+]
+اجعل بناء_نطاقات = ابن_جدول_مجموعات_المسارات(مجموعات_ذات_نطاق)
+اجعل مسارات_نطاقية = بناء_نطاقات["routes"]
+سجّل("group namespaces inherit and compose with dots"، بناء_نطاقات["ok"] و مسارات_نطاقية[0]["name"] == "api.index" و مسارات_نطاقية[1]["name"] == "api.v1.index" و مسارات_نطاقية[2]["name"] == "api.v1.role" و مسارات_نطاقية[3]["name"] == "admin.index")
+سجّل("reverse routing accepts fully qualified inherited names"، ولّد_مسار_عكسي(مسارات_نطاقية، "api.v1.index"، {"id": "42"}) == "/api/v1/users/42" و ولّد_مسار_عكسي(مسارات_نطاقية، "api.v1.role"، {"id": "7"}) == "/api/v1/admin/roles/7" و ولّد_مسار_عكسي(مسارات_نطاقية، "admin.index"، {}) == "/admin/dashboard")
+
+اجعل مجموعات_تكرار_النطاق = [
+    {"prefix": "/one", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "show"}], "groups": []},
+    {"prefix": "/two", "namespace": "api", "middleware": [], "routes": [{"method": "GET", "pattern": "/posts/:id", "name": "show"}], "groups": []}
+]
+اجعل بناء_تكرار_النطاق = ابن_جدول_مجموعات_المسارات(مجموعات_تكرار_النطاق)
+اجعل مسارات_تكرار_النطاق = افرد_مجموعات_المسارات(مجموعات_تكرار_النطاق)
+اجعل اختبار_تكرار_النطاق = بناء_تكرار_النطاق["ok"] == باطل
+إن اختبار_تكرار_النطاق
+    اجعل تقرير_تكرار_النطاق = بناء_تكرار_النطاق["conflict"]
+    اجعل اختبار_تكرار_النطاق = تقرير_تكرار_النطاق["kind"] == "duplicate_name" و تقرير_تكرار_النطاق["route_name"] == "api.show" و تقرير_تكرار_النطاق["first_pattern"] == "/one/users/:id" و تقرير_تكرار_النطاق["second_pattern"] == "/two/posts/:id"
+نهاية
+سجّل("builder rejects duplicate fully qualified names after flattening"، اختبار_تكرار_النطاق)
+سجّل("reverse routing refuses repeated namespaced names from flatten-only groups"، ولّد_مسار_عكسي(مسارات_تكرار_النطاق، "api.show"، {"id": "1"}) == لاشيء)
+
+اجعل مجموعات_أسماء_مكررة = [
+    {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "resource"}], "groups": []},
+    {"prefix": "/admin", "middleware": [], "routes": [{"method": "GET", "pattern": "/roles/:id", "name": "resource"}], "groups": []}
+]
+اجعل بناء_أسماء_مجموعات_مكررة = ابن_جدول_مجموعات_المسارات(مجموعات_أسماء_مكررة)
+اجعل اختبار_أسماء_مجموعات_مكررة = بناء_أسماء_مجموعات_مكررة["ok"] == باطل
+إن اختبار_أسماء_مجموعات_مكررة
+    اجعل تقرير_أسماء_مجموعات_مكررة = بناء_أسماء_مجموعات_مكررة["conflict"]
+    اجعل اختبار_أسماء_مجموعات_مكررة = تقرير_أسماء_مجموعات_مكررة["kind"] == "duplicate_name" و تقرير_أسماء_مجموعات_مكررة["route_name"] == "resource" و تقرير_أسماء_مجموعات_مكررة["first_pattern"] == "/api/users/:id" و تقرير_أسماء_مجموعات_مكررة["second_pattern"] == "/admin/roles/:id" و طول(بناء_أسماء_مجموعات_مكررة["routes"]) == 0
+نهاية
+سجّل("duplicate route names are detected after flattening group prefixes"، اختبار_أسماء_مجموعات_مكررة)
+
+اجعل مجموعات_متعارضة = [
+    {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/:id", "name": "api_user"}], "groups": []},
+    {"prefix": "/api", "middleware": [], "routes": [{"method": "GET", "pattern": "/users/new", "name": "new_user"}], "groups": []}
+]
+اجعل بناء_مجموعات_متعارضة = ابن_جدول_مجموعات_المسارات(مجموعات_متعارضة)
+اجعل اختبار_تعارض_المجموعات = بناء_مجموعات_متعارضة["ok"] == باطل
+إن اختبار_تعارض_المجموعات
+    اجعل تقرير_تعارض_المجموعات = بناء_مجموعات_متعارضة["conflict"]
+    اجعل اختبار_تعارض_المجموعات = تقرير_تعارض_المجموعات["first_pattern"] == "/api/users/:id" و تقرير_تعارض_المجموعات["second_pattern"] == "/api/users/new"
+نهاية
+سجّل("group prefixes are included in collision detection"، اختبار_تعارض_المجموعات)
+
+اجعل مسار_المستخدم = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/users/42/")
+اجعل اختبار_مسار_المجموعة = باطل
+إن مسار_المستخدم != لاشيء
+    اجعل اختبار_مسار_المجموعة = مسار_المستخدم["name"] == "api_user" و مسار_المستخدم["params"]["id"] == "42" و طول(مسار_المستخدم["middleware"]) == 2 و مسار_المستخدم["middleware"][0]["type"] == "allow_methods" و مسار_المستخدم["middleware"][1]["type"] == "deny_prefix"
+نهاية
+سجّل("nested prefix, params, inherited middleware"، اختبار_مسار_المجموعة)
+
+اجعل مسار_محجوب = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/blocked/7")
+اجعل رد_المجموعة = لاشيء
+إن مسار_محجوب != لاشيء
+    اجعل رد_المجموعة = شغّل_الوسائط(مسار_محجوب["middleware"]، "GET"، "/api/v1/blocked/7")
+نهاية
+اجعل اختبار_وسيط_المجموعة = باطل
+إن رد_المجموعة != لاشيء
+    اجعل اختبار_وسيط_المجموعة = رد_المجموعة["status"] == 403
+نهاية
+سجّل("group middleware runs on matched route"، اختبار_وسيط_المجموعة)
+
+اجعل مسار_متداخل = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/admin/roles/9")
+اجعل اختبار_مجموعة_متداخلة = باطل
+إن مسار_متداخل != لاشيء
+    اجعل اختبار_مجموعة_متداخلة = مسار_متداخل["name"] == "admin_role" و مسار_متداخل["params"]["id"] == "9" و طول(مسار_متداخل["middleware"]) == 3
+نهاية
+سجّل("three-level nested group"، اختبار_مجموعة_متداخلة)
+
+اجعل مسار_عام = ابحث_عن_مسار(المسارات_المسطحة، "PATCH"، "/api/v1/any/a/b")
+اجعل اختبار_مسار_عام = باطل
+إن مسار_عام != لاشيء
+    اجعل اختبار_مسار_عام = مسار_عام["name"] == "any_method" و مسار_عام["params"]["path"] == "a/b"
+نهاية
+سجّل("group wildcard method and path"، اختبار_مسار_عام)
+
+اجعل المسار_غير_الموجود = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/missing/9")
+اجعل طرق_المسار_غير_الموجود = طرق_المسار(المسارات_المسطحة، "/api/v1/missing/9")
+سجّل("group path with no match"، المسار_غير_الموجود == لاشيء و طول(طرق_المسار_غير_الموجود) == 0)
+
+اجعل طريقة_غير_مطابقة = ابحث_عن_مسار(المسارات_المسطحة، "PATCH"، "/api/v1/users/9")
+اجعل طرق_المسار_المطابق = طرق_المسار(المسارات_المسطحة، "/api/v1/users/9")
+سجّل("group path with unsupported method"، طريقة_غير_مطابقة == لاشيء و طول(طرق_المسار_المطابق) == 1 و يحتوي(طرق_المسار_المطابق، "GET"))
+
+اجعل هدف_بحث = "/search?q=Burhan+Web&page=2&token=a=b&raw=a%26b"
+اجعل استعلام_بحث = حلل_معلمات_الاستعلام(هدف_بحث)
+سجّل("query path extracted from target"، مسار_من_الهدف(هدف_بحث) == "/search")
+سجّل("query values, plus spaces, and embedded equals"، استعلام_بحث["q"] == "Burhan Web" و استعلام_بحث["page"] == "2" و استعلام_بحث["token"] == "a=b")
+سجّل("query percent-encoded separator decoded"، استعلام_بحث["raw"] == "a&b")
+
+اجعل استعلام_ترميزات = حلل_معلمات_الاستعلام("/search?space=a%20b&reserved=x%26y&joined=c%3Dd&percent=%25&lower=%2b&key%20name=value&once=%2526")
+سجّل("valid printable ASCII escapes, lowercase hex, and decoded key"، استعلام_ترميزات["space"] == "a b" و استعلام_ترميزات["reserved"] == "x&y" و استعلام_ترميزات["joined"] == "c=d" و استعلام_ترميزات["percent"] == "%" و استعلام_ترميزات["lower"] == "+" و استعلام_ترميزات["key name"] == "value" و استعلام_ترميزات["once"] == "%26")
+
+اجعل استعلام_مشوه = حلل_معلمات_الاستعلام("bad=%&short=%2&tail=x%&hex=%GG&high=%G2&low=%2G&badend=%A")
+سجّل("malformed and non-hex escapes remain literal"، استعلام_مشوه["bad"] == "%" و استعلام_مشوه["short"] == "%2" و استعلام_مشوه["tail"] == "x%" و استعلام_مشوه["hex"] == "%GG" و استعلام_مشوه["high"] == "%G2" و استعلام_مشوه["low"] == "%2G" و استعلام_مشوه["badend"] == "%A")
+
+اجعل استعلام_غير_ASCII = حلل_معلمات_الاستعلام("arabic=%D8%A3&control=%0A&delete=%7F")
+سجّل("valid UTF-8 decodes while forbidden controls remain encoded"، استعلام_غير_ASCII["arabic"] == "أ" و استعلام_غير_ASCII["control"] == "%0A" و استعلام_غير_ASCII["delete"] == "%7F")
+
+اجعل استعلام_UTF8_مشوه = حلل_معلمات_الاستعلام("overlong=%C0%AF&surrogate=%ED%A0%80&range=%F4%90%80%80&continuation=%80")
+سجّل("invalid UTF-8 sequences remain percent-encoded"، استعلام_UTF8_مشوه["overlong"] == "%C0%AF" و استعلام_UTF8_مشوه["surrogate"] == "%ED%A0%80" و استعلام_UTF8_مشوه["range"] == "%F4%90%80%80" و استعلام_UTF8_مشوه["continuation"] == "%80")
+
+اجعل استعلام_العلامة = حلل_معلمات_الاستعلام("?flag&empty=&=ignored")
+سجّل("optional question mark, bare value, and empty key"، استعلام_العلامة["flag"] == "" و استعلام_العلامة["empty"] == "" و يحتوي(استعلام_العلامة، "") == باطل)
+
+اجعل استعلام_خام = حلل_معلمات_الاستعلام("sort=asc&page=3")
+سجّل("raw query input"، استعلام_خام["sort"] == "asc" و استعلام_خام["page"] == "3")
+
+اجعل استعلام_مكرر = حلل_معلمات_الاستعلام("/search?tag=first&tag=second")
+سجّل("first duplicate query value wins"، استعلام_مكرر["tag"] == "first")
+
+اجعل استعلام_فارغ = حلل_معلمات_الاستعلام("/search")
+سجّل("target without query returns empty dictionary"، طول(مفاتيح(استعلام_فارغ)) == 0 و مسار_من_الهدف("/search") == "/search")

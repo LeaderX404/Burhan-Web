@@ -1,0 +1,14 @@
+[package]
+name = "burhan-web"
+version = "0.1.0"
+edition = "2021"
+description = "A small HTTP host and Burhan-first web framework prototype"
+license = "Apache-2.0"
+
+[[bin]]
+name = "burhan-web"
+path = "src/main.rs"
+
+[lib]
+name = "burhan_web_host"
+path = "src/lib.rs"
