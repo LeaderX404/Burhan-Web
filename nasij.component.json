@@ -2,8 +2,25 @@
   "schema": "nasij.declaration.v1",
   "id": "web",
   "kind": "library",
-  "status": "planned",
-  "provides": [],
-  "requires": [],
-  "proof_path": "LICENSE"
+  "status": "preview",
+  "provides": [
+    "routing-framework",
+    "http-loopback",
+    "http-nonblocking-read"
+  ],
+  "requires": [
+    {
+      "provider": "burhan",
+      "capability": "compiler-linux-x64",
+      "relation": "build",
+      "revision": "4e242a97a6e2eb0f2a68c0cc5919b63a6c51542c"
+    },
+    {
+      "provider": "burhan",
+      "capability": "socket-ipv4",
+      "relation": "build",
+      "revision": "4e242a97a6e2eb0f2a68c0cc5919b63a6c51542c"
+    }
+  ],
+  "proof_path": "README.md"
 }
