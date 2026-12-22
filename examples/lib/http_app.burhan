@@ -4,19 +4,22 @@
         {"prefix": "/api", "namespace": "api", "middleware": [{"type": "allow_methods", "methods": ["GET", "POST"]}], "routes": [], "groups": [
             {"prefix": "/v1", "namespace": "v1", "middleware": [], "routes": [
                 {"method": "GET", "pattern": "/health", "name": "health"},
-                {"method": "POST", "pattern": "/echo/:id", "name": "echo"}
+                {"method": "POST", "pattern": "/echo/:id", "name": "echo", "param_types": {"id": "int"}}
             ], "groups": []}
         ]}
     ]
     أرجع ابن_جدول_مجموعات_المسارات(مجموعات)
 نهاية
 
+# تُبنى التهيئة الثابتة مرة واحدة عند تحميل التطبيق، لا لكل طلب HTTP.
+اجعل جدول_تطبيق_HTTP = أنشئ_جدول_تطبيق_HTTP()
+
 # يقرأ request-target والرؤوس والجسم من استقبل_HTTP ويعيد استجابة الإطار.
 دالة عالج_طلب_تطبيق_HTTP(طلب)
     إن طلب == لاشيء
         أرجع استجابة(400، "text/plain", "Bad Request")
     نهاية
-    اجعل البناء = أنشئ_جدول_تطبيق_HTTP()
+    اجعل البناء = جدول_تطبيق_HTTP
     إن البناء["ok"] == باطل
         أرجع استجابة(500، "text/plain", "Invalid route table")
     نهاية
@@ -28,9 +31,13 @@
     إن مطابقة == لاشيء
         اجعل الطرق = طرق_المسار(المسارات، المسار)
         إن طول(الطرق) > 0
-            أرجع استجابة(405، "text/plain", "Method Not Allowed")
+            أرجع استجابة_مع_السماح(405، "text/plain", "Method Not Allowed"، الطرق)
         نهاية
         أرجع استجابة(404، "text/plain", "Not Found")
+    نهاية
+
+    إن مطابقة["validation"]["ok"] == باطل
+        أرجع استجابة(422، "text/plain", "Invalid path parameter")
     نهاية
 
     اجعل نتيجة_الوسائط = شغّل_الوسائط(مطابقة["middleware"]، طلب["طريقة"]، المسار)

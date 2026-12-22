@@ -18,16 +18,23 @@
 اجعل محلي = 0
 
 لكل فهرس في مدى(0، العدد)
-    اجعل الرد = اطلب_HTTP_على_اتصال(العميل، المنفذ، "GET"، "/api/v1/health"، ""، ""، حق)
+    اجعل ابق_مفتوحا = محلي + 1 < 8 و فهرس + 1 < العدد
+    اجعل الرد = اطلب_HTTP_على_اتصال(العميل، المنفذ، "GET"، "/api/v1/health"، ""، ""، ابق_مفتوحا)
     يلزم(الرد != لاشيء، "فشل رد HTTP أثناء القياس")
     يلزم(الرد["حالة"] == 200 و الرد["متن"] == "ready"، "رد health غير متوقع أثناء القياس")
 
     اجعل محلي = محلي + 1
-    اجعل اتصال_متوقع = "keep-alive"
-    إن محلي == 8 أو فهرس + 1 == العدد
-        اجعل اتصال_متوقع = "close"
+    اجعل اتصال_صحيح = ابق_مفتوحا
+    إن يحتوي(الرد["ترويسات"]، "connection")
+        إن ابق_مفتوحا
+            اجعل اتصال_صحيح = الرد["ترويسات"]["connection"] == "keep-alive"
+        وإلا
+            اجعل اتصال_صحيح = الرد["ترويسات"]["connection"] == "close"
+        نهاية
+    وإلا إن ليس ابق_مفتوحا
+        اجعل اتصال_صحيح = باطل
     نهاية
-    يلزم(الرد["ترويسات"]["connection"] == اتصال_متوقع، "ترويسة Connection لا تطابق حد keep-alive")
+    يلزم(اتصال_صحيح، "ترويسة Connection لا تطابق نمط الاتصال المطلوب")
 
     إن محلي == 8 و فهرس + 1 < العدد
         اجعل محلي = 0
@@ -37,10 +44,11 @@
     نهاية
 نهاية
 
-اطبع_سطر "benchmark=burhan-http-keepalive"
+اطبع_سطر "benchmark=burhan-web-framework-http"
+اطبع_سطر "client=Burhan; same 8-request connection cap for every server"
 اطبع_سطر "requests=" + نص(العدد)
 اطبع_سطر "connections=" + نص(الاتصالات)
 اطبع_سطر "requests_per_connection_max=8"
-اطبع_سطر "mode=sequential GET /api/v1/health over persistent TCP sockets"
-اطبع_سطر "timing=external wall-clock around this Burhan client process"
+اطبع_سطر "mode=sequential GET /api/v1/health over matched persistent TCP sockets"
+اطبع_سطر "timing=external wall-clock around this client process"
 اطبع_سطر "status=PASS"

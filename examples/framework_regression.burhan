@@ -15,6 +15,20 @@
 نهاية
 سجّل("dynamic segment and trailing slash"، اختبار_المعامل)
 
+اجعل مسارات_عدد_صحيح = [{"method": "GET", "pattern": "/users/:id", "name": "typed_user", "param_types": {"id": "int"}}]
+اجعل بناء_عدد_صحيح = ابن_جدول_المسارات(مسارات_عدد_صحيح)
+اجعل مستخدم_صحيح = ابحث_عن_مسار(بناء_عدد_صحيح["routes"]، "GET"، "/users/42")
+سجّل("typed int path parameter converts to a number"، بناء_عدد_صحيح["ok"] و مستخدم_صحيح != لاشيء و مستخدم_صحيح["validation"]["ok"] و مستخدم_صحيح["typed_params"]["id"] == 42)
+اجعل مستخدم_غير_صحيح = ابحث_عن_مسار(بناء_عدد_صحيح["routes"]، "GET"، "/users/not-an-int")
+سجّل("invalid typed path parameter remains matched with validation error"، مستخدم_غير_صحيح != لاشيء و مستخدم_غير_صحيح["validation"]["ok"] == باطل و مستخدم_غير_صحيح["validation"]["parameter"] == "id")
+سجّل("integer validation enforces signed 64-bit bounds"، قيمة_عدد_صحيح_صالحة("12.0") == باطل و قيمة_عدد_صحيح_صالحة("9223372036854775808") == باطل و قيمة_عدد_صحيح_صالحة("-9223372036854775809") == باطل و قيمة_عدد_صحيح_صالحة("9223372036854775807") و قيمة_عدد_صحيح_صالحة("-9223372036854775808"))
+اجعل بناء_نوع_مجهول = ابن_جدول_المسارات([{"method": "GET", "pattern": "/users/:id", "name": "bad_type", "param_types": {"id": "float"}}])
+سجّل("route builder rejects unsupported parameter types"، بناء_نوع_مجهول["ok"] == باطل و بناء_نوع_مجهول["conflict"]["kind"] == "invalid_param_type")
+
+اجعل معلمات_الثابت = طابق_المسار("/health/"، "/health")
+سجّل("static route exact match and trailing slash normalization"، طول(مفاتيح(معلمات_الثابت)) == 0)
+سجّل("static route fast path rejects different paths"، طابق_المسار("/health"، "/healthz") == لاشيء)
+
 اجعل معلمات_عربية = طابق_المسار("/users/:id"، "/users/%D8%A3")
 اجعل اختبار_مسار_عربي = باطل
 إن معلمات_عربية != لاشيء
@@ -177,6 +191,7 @@
     اجعل اختبار_رفض_الطريقة = رفض_الطريقة["status"] == 405
 نهاية
 سجّل("allow-methods middleware"، اختبار_رفض_الطريقة)
+سجّل("405 from allow-methods middleware carries Allow"، رفض_الطريقة["allow"] == "GET")
 
 اجعل حد_البادئة = وسيط_منع_بادئة("/privateer"، "/private"، "Forbidden")
 سجّل("prefix boundary"، حد_البادئة == لاشيء)
@@ -195,7 +210,7 @@
 اجعل مجموعات = [
     {"prefix": "/api/", "middleware": [{"type": "allow_methods", "methods": ["GET", "POST"]}], "routes": [], "groups": [
         {"prefix": "v1/", "middleware": [{"type": "deny_prefix", "prefix": "/api/v1/blocked", "message": "Group blocked"}], "routes": [
-            {"method": "GET", "pattern": "/users/:id/", "name": "api_user"},
+            {"method": "GET", "pattern": "/users/:id/", "name": "api_user", "param_types": {"id": "int"}},
             {"method": "GET", "pattern": "/blocked/:id", "name": "blocked"},
             {"method": "*", "pattern": "/any/*path", "name": "any_method"}
         ], "groups": [
@@ -264,7 +279,7 @@
 اجعل مسار_المستخدم = ابحث_عن_مسار(المسارات_المسطحة، "GET"، "/api/v1/users/42/")
 اجعل اختبار_مسار_المجموعة = باطل
 إن مسار_المستخدم != لاشيء
-    اجعل اختبار_مسار_المجموعة = مسار_المستخدم["name"] == "api_user" و مسار_المستخدم["params"]["id"] == "42" و طول(مسار_المستخدم["middleware"]) == 2 و مسار_المستخدم["middleware"][0]["type"] == "allow_methods" و مسار_المستخدم["middleware"][1]["type"] == "deny_prefix"
+    اجعل اختبار_مسار_المجموعة = مسار_المستخدم["name"] == "api_user" و مسار_المستخدم["params"]["id"] == "42" و مسار_المستخدم["typed_params"]["id"] == 42 و مسار_المستخدم["validation"]["ok"] و طول(مسار_المستخدم["middleware"]) == 2 و مسار_المستخدم["middleware"][0]["type"] == "allow_methods" و مسار_المستخدم["middleware"][1]["type"] == "deny_prefix"
 نهاية
 سجّل("nested prefix, params, inherited middleware"، اختبار_مسار_المجموعة)
 
