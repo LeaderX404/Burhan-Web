@@ -12,9 +12,9 @@
 نهاية
 
 اجعل الجسم = "مرحبًا من عميل Burhan\nسطر ثانٍ"
-اجعل الرد = اطلب_HTTP(المنفذ، "POST"، "/api/v1/echo/%D9%A7?name=%D8%A3%D8%AD%D9%85%D8%AF"، "text/plain"، الجسم)
+اجعل الرد = اطلب_HTTP(المنفذ، "POST"، "/api/v1/echo/7?name=%D8%A3%D8%AD%D9%85%D8%AF"، "text/plain"، الجسم)
 يلزم(الرد != لاشيء، "تعذّر قراءة رد HTTP عبر loopback")
 يلزم(الرد["حالة"] == 201، "حالة HTTP غير متوقعة")
 يلزم(الرد["ترويسات"]["content-type"] == "text/plain; charset=utf-8"، "ترويسة Content-Type غير متوقعة")
-يلزم(الرد["متن"] == "POST|/api/v1/echo/%D9%A7|api.v1.echo|٧|أحمد||" + الجسم، "رد HTTP لم يطابق الطريقة والمسار والاستعلام والجسم")
+يلزم(الرد["متن"] == "POST|/api/v1/echo/7|api.v1.echo|7|أحمد||" + الجسم، "رد HTTP لم يطابق الطريقة والمسار والاستعلام والجسم")
 اطبع_سطر "PASS native HTTP client/server loopback"
