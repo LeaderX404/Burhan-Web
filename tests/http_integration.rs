@@ -31,7 +31,7 @@ fn serves_dynamic_burhan_route_and_middleware_over_local_http() {
         }
     };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let app = root.join("examples/hello.burhan");
+    let app = root.join("examples/hello.برهان");
     let server_bin =
         std::env::var("CARGO_BIN_EXE_burhan-web").expect("Cargo provides the built server binary");
     let mut server = Command::new(server_bin)

@@ -27,4 +27,4 @@
 
 ## إعادة التشغيل
 
-استخدم البذرة الرسمية الحديثة لبناء `examples/http_server.burhan` و`examples/http_keepalive_benchmark.burhan`. شغّل الخادم أولًا على منفذ loopback مع `REQUEST_COUNT=64`، ثم شغّل عميل benchmark على المنفذ والعدد نفسيهما. يعرض العميل عدد الطلبات والاتصالات وحدّ الطلبات لكل اتصال، ويخرج `status=PASS` عند التحقق من الردود.
+استخدم البذرة الرسمية الحديثة لبناء `examples/http_server.برهان` و`examples/http_keepalive_benchmark.برهان`. شغّل الخادم أولًا على منفذ loopback مع `REQUEST_COUNT=64`، ثم شغّل عميل benchmark على المنفذ والعدد نفسيهما. يعرض العميل عدد الطلبات والاتصالات وحدّ الطلبات لكل اتصال، ويخرج `status=PASS` عند التحقق من الردود.
