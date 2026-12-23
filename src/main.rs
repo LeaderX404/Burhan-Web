@@ -14,7 +14,7 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let mut bind = "127.0.0.1:3000".to_string();
-    let mut app = PathBuf::from("examples/hello.burhan");
+    let mut app = PathBuf::from("examples/hello.برهان");
     let mut engine = env::var("BURHAN_BIN").unwrap_or_else(|_| "burhan".to_string());
     let mut args = env::args().skip(1);
 

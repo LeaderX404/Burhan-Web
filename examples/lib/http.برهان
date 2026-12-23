@@ -1,4 +1,4 @@
-# مقتبس من packages/http/http.burhan في Burhan commit 179f339b885835bfe087f2529ab6566b6f9c1649.
+# مقتبس من packages/http/http.برهان في Burhan commit 179f339b885835bfe087f2529ab6566b6f9c1649.
 # عميل وخادم HTTP/1.1 نصي مع عميل socket قائم وkeep-alive محدود للخادم.
 دالة HTTP_صغّر(نصه)
     اجعل أحرف = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

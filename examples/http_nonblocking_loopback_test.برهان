@@ -1,8 +1,8 @@
-استورد "lib/framework.burhan"
-استورد "lib/http.burhan"
-استورد "lib/http_app.burhan"
-استورد "lib/http_incremental.burhan"
-استورد "lib/http_event_loop.burhan"
+استورد "lib/framework.برهان"
+استورد "lib/http.برهان"
+استورد "lib/http_app.برهان"
+استورد "lib/http_incremental.برهان"
+استورد "lib/http_event_loop.برهان"
 
 دالة يلزم(الشرط، الرسالة)
     إن ليس الشرط

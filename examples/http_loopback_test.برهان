@@ -1,6 +1,6 @@
-استورد "lib/framework.burhan"
-استورد "lib/http.burhan"
-استورد "lib/http_app.burhan"
+استورد "lib/framework.برهان"
+استورد "lib/http.برهان"
+استورد "lib/http_app.برهان"
 
 دالة يلزم(الشرط، الرسالة)
     إن ليس الشرط
